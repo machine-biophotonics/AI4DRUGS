@@ -1,0 +1,11 @@
+results/
+lightning_logs/
+logs/
+outputs/
+wandb/
+data/
+
+ConGLUDe.egg-info
+*__pycache__
+eval.log*
+train.log*
