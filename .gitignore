@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ConGLUDe generated datasets/results
+data/conglude_datasets/
+data/conglude_results/
