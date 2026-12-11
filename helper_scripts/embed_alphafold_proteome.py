@@ -10,12 +10,15 @@ Examples:
     python helper_scripts/embed_alphafold_proteome.py --prepare-only
     python helper_scripts/embed_alphafold_proteome.py --smoke-only --smoke-count 2
     python helper_scripts/embed_alphafold_proteome.py --skip-smoke-test
+    python helper_scripts/embed_alphafold_proteome.py --shard-size 2000
+    python helper_scripts/embed_alphafold_proteome.py --shard-size 0
 """
 
 from __future__ import annotations
 
 import argparse
 import ast
+import json
 import os
 import re
 import shutil
@@ -29,9 +32,59 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 AF_PDB_RE = re.compile(
-    r"^AF-(?P<accession>[A-Za-z0-9]+)(?:-(?P<fragment>F\d+))?-model_v(?P<version>\d+)\.pdb$"
+    r"^AF-(?P<accession>[A-Za-z0-9]+)(?:-(?P<isoform>\d+))?(?:-(?P<fragment>F\d+))?-model_v(?P<version>\d+)\.pdb$"
 )
 SAFE_ID_RE = re.compile(r"^[A-Za-z0-9-]+$")
+
+COMBINE_SHARDS_CODE = r"""
+import sys
+from pathlib import Path
+import numpy as np
+
+final = Path(sys.argv[1])
+shards = [Path(path) for path in sys.argv[2:]]
+embeddings_dir = final / "embeddings"
+predictions_dir = final / "predictions"
+embeddings_dir.mkdir(parents=True, exist_ok=True)
+predictions_dir.mkdir(parents=True, exist_ok=True)
+
+protein_names = []
+protein_arrays = []
+pocket_names = []
+pocket_arrays = []
+pp_lines = []
+
+for shard in shards:
+    shard_embeddings = shard / "embeddings"
+    protein_names.extend(
+        (shard_embeddings / "protein_names.txt").read_text(encoding="utf-8").splitlines()
+    )
+    protein_arrays.append(np.load(shard_embeddings / "protein_embeddings.npy"))
+    pocket_names.extend(
+        (shard_embeddings / "pocket_names.txt").read_text(encoding="utf-8").splitlines()
+    )
+    pocket_arrays.append(np.load(shard_embeddings / "pocket_embeddings.npy"))
+    lines = (shard / "predictions" / "pp_predictions.csv").read_text(encoding="utf-8").splitlines()
+    if not pp_lines:
+        pp_lines.extend(lines)
+    else:
+        pp_lines.extend(lines[1:])
+
+protein = np.concatenate(protein_arrays, axis=0)
+pocket = np.concatenate(pocket_arrays, axis=0)
+np.save(embeddings_dir / "protein_embeddings.npy", protein)
+np.save(embeddings_dir / "pocket_embeddings.npy", pocket)
+(embeddings_dir / "protein_names.txt").write_text(
+    "\n".join(protein_names) + "\n", encoding="utf-8"
+)
+(embeddings_dir / "pocket_names.txt").write_text(
+    "\n".join(pocket_names) + "\n", encoding="utf-8"
+)
+(predictions_dir / "pp_predictions.csv").write_text(
+    "\n".join(pp_lines) + "\n", encoding="utf-8"
+)
+print(f"Combined {len(shards)} shards: proteins={protein.shape}, pockets={pocket.shape}")
+"""
 
 
 def human_size(size: float) -> str:
@@ -62,6 +115,7 @@ def parse_pdb_files(pdb_dir: Path) -> list[dict]:
                 {
                     "source": path,
                     "accession": match.group("accession"),
+                    "isoform": match.group("isoform") or "",
                     "fragment": match.group("fragment") or "",
                 }
             )
@@ -72,16 +126,19 @@ def parse_pdb_files(pdb_dir: Path) -> list[dict]:
                 f"Unsupported PDB filename with underscore: {path.name}. "
                 "ConGLUDe uses '_' as a delimiter, so IDs must not contain underscores."
             )
-        parsed.append({"source": path, "accession": path.stem, "fragment": ""})
+        parsed.append({"source": path, "accession": path.stem, "isoform": "", "fragment": ""})
 
     accession_counts = Counter(entry["accession"] for entry in parsed)
     used_ids: set[str] = set()
 
     for entry in parsed:
-        if accession_counts[entry["accession"]] == 1:
-            base_id = entry["accession"]
-        else:
-            base_id = f"{entry['accession']}-{entry['fragment'] or 'F1'}"
+        base_parts = [entry["accession"]]
+        if entry["isoform"]:
+            base_parts.append(f"iso{entry['isoform']}")
+        if accession_counts[entry["accession"]] > 1 or entry["isoform"]:
+            if entry["fragment"]:
+                base_parts.append(entry["fragment"])
+        base_id = "-".join(base_parts)
 
         protein_id = base_id
         suffix = 2
@@ -143,7 +200,7 @@ def prepare_dataset(entries: list[dict], dataset_dir: Path, force_links: bool = 
             entry["link_type"] = "copy"
             copied += 1
 
-    mapping_lines = ["protein_id\tsource_file\taccession\tfragment\tlink_type"]
+    mapping_lines = ["protein_id\tsource_file\taccession\tisoform\tfragment\tlink_type"]
     for entry in entries:
         mapping_lines.append(
             "\t".join(
@@ -151,6 +208,7 @@ def prepare_dataset(entries: list[dict], dataset_dir: Path, force_links: bool = 
                     entry["id"],
                     str(entry["source"]),
                     entry["accession"],
+                    entry.get("isoform", ""),
                     entry["fragment"],
                     entry.get("link_type", ""),
                 ]
@@ -335,6 +393,99 @@ def verify_results(dataset_dir: Path, results_dir: Path, label: str) -> bool:
     return valid
 
 
+def combine_shard_results(
+    args: argparse.Namespace,
+    shard_results_dirs: list[Path],
+    final_results_dir: Path,
+) -> None:
+    print(f"\nCombining {len(shard_results_dirs)} shard results into {final_results_dir}")
+    command = [
+        str(args.python),
+        "-c",
+        COMBINE_SHARDS_CODE,
+        str(final_results_dir),
+        *[str(path) for path in shard_results_dirs],
+    ]
+    subprocess.run(command, check=True)
+
+    embeddings_dir = final_results_dir / "embeddings"
+    protein_names = (embeddings_dir / "protein_names.txt").read_text(encoding="utf-8").splitlines()
+    pocket_names = (embeddings_dir / "pocket_names.txt").read_text(encoding="utf-8").splitlines()
+    protein_shape, protein_dtype = read_npy_header(embeddings_dir / "protein_embeddings.npy")
+    pocket_shape, pocket_dtype = read_npy_header(embeddings_dir / "pocket_embeddings.npy")
+
+    print("\n[combined] Verification")
+    print(f"  Protein embeddings: {protein_shape} {protein_dtype}")
+    print(f"  Protein names: {len(protein_names)}")
+    print(f"  Pocket embeddings: {pocket_shape} {pocket_dtype}")
+    print(f"  Pocket names: {len(pocket_names)}")
+
+    if protein_shape[0] == 0:
+        raise SystemExit("Combined verification failed: no protein embeddings.")
+    if protein_shape[0] != len(protein_names):
+        raise SystemExit("Combined verification failed: protein embedding/name count mismatch.")
+    if pocket_shape[0] != len(pocket_names):
+        raise SystemExit("Combined verification failed: pocket embedding/name count mismatch.")
+
+
+def run_sharded_embedding(
+    args: argparse.Namespace,
+    entries: list[dict],
+    final_results_dir: Path,
+) -> None:
+    shard_size = args.shard_size
+    total = len(entries)
+    num_shards = (total + shard_size - 1) // shard_size
+    shard_results_dirs: list[Path] = []
+
+    print(f"\nRunning {total} proteins in {num_shards} shards of up to {shard_size}")
+
+    for index, start in enumerate(range(0, total, shard_size)):
+        stop = min(start + shard_size, total)
+        shard_entries = entries[start:stop]
+        shard_name = f"{args.name}-shard-{shard_size}-{index:02d}"
+        shard_dataset_dir = args.dataset_root / shard_name
+        shard_results_dir = args.results_root / shard_name
+        marker = shard_results_dir / "shard_complete.json"
+        label = f"shard-{index:02d}"
+
+        if marker.is_file() and not args.overwrite:
+            print(f"\n[{label}] Found completed shard marker; verifying existing output")
+            if verify_results(shard_dataset_dir, shard_results_dir, label):
+                shard_results_dirs.append(shard_results_dir)
+                print(f"[{label}] Skipping completed shard")
+                continue
+            print(f"[{label}] Existing output is invalid; reprocessing shard")
+            marker.unlink()
+
+        pdb_dir = prepare_dataset(shard_entries, shard_dataset_dir, args.force_links)
+        run_embedding(
+            args,
+            shard_dataset_dir,
+            shard_results_dir,
+            pdb_dir,
+            label,
+            len(shard_entries),
+        )
+        if not verify_results(shard_dataset_dir, shard_results_dir, label):
+            raise SystemExit(f"Shard verification failed: {label}")
+
+        marker_data = {
+            "shard": index,
+            "shard_size": shard_size,
+            "start": start,
+            "stop": stop,
+            "input_count": len(shard_entries),
+            "completed_at": datetime.now().isoformat(timespec="seconds"),
+        }
+        temporary_marker = marker.with_suffix(".tmp")
+        temporary_marker.write_text(json.dumps(marker_data, indent=2) + "\n", encoding="utf-8")
+        temporary_marker.replace(marker)
+        shard_results_dirs.append(shard_results_dir)
+
+    combine_shard_results(args, shard_results_dirs, final_results_dir)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Prepare and embed AlphaFold proteins with ConGLUDe (no ConGLUDe code changes).",
@@ -354,6 +505,12 @@ def main() -> int:
     parser.add_argument("--skip-smoke-test", action="store_true", help="Skip the smoke test before the full run.")
     parser.add_argument("--smoke-count", type=int, default=5, help="Number of proteins in the smoke test (default: 5).")
     parser.add_argument("--limit", type=int, help="Limit the full dataset to the first N proteins.")
+    parser.add_argument(
+        "--shard-size",
+        type=int,
+        default=2000,
+        help="Process proteins in shards of this size and combine outputs (default: 2000; 0 disables sharding).",
+    )
     parser.add_argument("--batch-size", type=int, default=8, help="Inference batch size (default: 8).")
     parser.add_argument("--num-workers", type=int, default=16, help="Preprocessing workers (default: 16).")
     parser.add_argument("--device", default="cuda:0", help="ConGLUDe inference device (default: cuda:0).")
@@ -368,6 +525,8 @@ def main() -> int:
         parser.error("--skip-smoke-test and --smoke-only cannot be combined")
     if args.smoke_count < 1:
         parser.error("--smoke-count must be at least 1")
+    if args.shard_size < 0:
+        parser.error("--shard-size must be 0 or greater")
 
     args.pdb_dir = args.pdb_dir.expanduser().resolve()
     args.conglude_dir = args.conglude_dir.expanduser().resolve()
@@ -419,12 +578,15 @@ def main() -> int:
         if args.smoke_only:
             return 0
 
-    dataset_dir = args.dataset_root / args.name
-    pdb_dir = prepare_dataset(entries, dataset_dir, args.force_links)
     results_dir = args.results_root / args.name
-    run_embedding(args, dataset_dir, results_dir, pdb_dir, "full", len(entries))
-    if not verify_results(dataset_dir, results_dir, "full"):
-        raise SystemExit("Full embedding verification failed.")
+    if args.shard_size > 0:
+        run_sharded_embedding(args, entries, results_dir)
+    else:
+        dataset_dir = args.dataset_root / args.name
+        pdb_dir = prepare_dataset(entries, dataset_dir, args.force_links)
+        run_embedding(args, dataset_dir, results_dir, pdb_dir, "full", len(entries))
+        if not verify_results(dataset_dir, results_dir, "full"):
+            raise SystemExit("Full embedding verification failed.")
 
     print(f"\nDone. Embeddings: {results_dir / 'embeddings'}")
     return 0

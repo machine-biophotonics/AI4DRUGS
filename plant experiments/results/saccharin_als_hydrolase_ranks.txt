@@ -1,0 +1,35 @@
+# Saccharin screen — ALS rank and hydrolase ranks
+# Generated: 2026-12-11
+# Score: ConGLUDe cosine similarity between the saccharin ligand embedding and each protein embedding.
+# P_rank: protein rank by saccharin cosine across 27,402 Arabidopsis proteins.
+# L_rank: saccharin rank among 2,942,718 screening-library ligands for that protein.
+#
+# ALS (acetolactate synthase)
+P_rank	L_rank	UniProt	Gene	Protein_name	Saccharin_cosine	Classification	Note
+127	315	P17597	ALS	Acetolactate synthase, chloroplastic	0.660877	EC 2.2.1.6; herbicide target; not a hydrolase	Not in the top 50; not competitive with the top candidates
+#
+# Clear hydrolases in the top 50, sorted by P_rank
+P_rank	L_rank	UniProt	Gene	Protein_name	Saccharin_cosine	Hydrolase_annotation	Note
+2	16	Q8VXV0	At3g52570	AT3g52570/F22O6_50	0.808405	Putative PGAP1-like hydrolase	Uncharacterized; no known mutant phenotype
+11	51	Q84MD8	FHY FMN At4g21470 F18E5.90	Bifunctional riboflavin kinase/FMN phosphatase	0.779907	FMN phosphatase (EC 3.1.3.102)	Flavin homeostasis; weak vegetative phenotype
+14	79	Q93ZV1	NA	5'-deoxynucleotidase	0.770823	5'-deoxynucleotidase (EC 3.1.3.89)	No characterized mutant
+16	14	Q9M0A5	GGP3 At4g30550	Gamma-glutamyl peptidase 3	0.767529	Gamma-glutamyl peptidase (EC 3.4.19.16)	Cytosolic GSH/glucosinolate/camalexin; weak phenotype
+25	24	Q9SUG1	At4g08190	P-loop containing nucleoside triphosphate hydrolases superfamily protein	0.756596	P-loop NTPase hydrolase superfamily	Function unclear; no characterized mutant
+36	195	Q9T0G1	ABHD11 At4g10030	Alpha/beta-Hydrolases superfamily protein	0.743886	Alpha/beta hydrolase; lipid acylhydrolase	Lower-ranked; lipid/membrane-related annotation
+#
+# Putative hydrolase/nuclease in the top 50
+P_rank	L_rank	UniProt	Gene	Protein_name	Saccharin_cosine	Annotation	Note
+35	129	Q9FLF9	MUB3.11	NYN domain protein	0.744475	Predicted nuclease/RNA-related hydrolase	Putative; not experimentally confirmed as a hydrolase
+#
+# Summary
+# Clear hydrolases in top 50: 6; plus 1 putative nuclease (Q9FLF9).
+# Top hydrolase by P_rank: Q8VXV0 (P2/L16, cosine 0.808405).
+# Top hydrolase by L_rank: Q9M0A5 GGP3 (P16/L14, cosine 0.767529).
+# ALS is not a hydrolase and is P127/L315 (cosine 0.660877).
+# No top-50 hydrolase has a strong match to the saccharin chloroplast/chlorosis phenotype.
+#
+# Sources:
+# Protein ranks/L-ranks: data/screening_library/results/arabidopsis-thaliana/saccharin_top50_with_library_ranks.csv
+# Protein names/genes: data/screening_library/results/arabidopsis-thaliana/saccharin_top50.csv
+# ALS all-protein score: data/screening_library/results/arabidopsis-thaliana/saccharin_all_proteins_scores.csv
+# ALS L-rank: full similarity matrix data/screening_library/results/arabidopsis-thaliana/arabidopsis_protein_ligand_similarities_float16.npy

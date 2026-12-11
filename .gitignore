@@ -225,3 +225,6 @@ __marimo__/
 # ConGLUDe generated datasets/results
 data/conglude_datasets/
 data/conglude_results/
+
+# Screening library data
+data/screening_library/

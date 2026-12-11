@@ -1,0 +1,34 @@
+# Saccharin–Arabidopsis protein similarity — top 20 by protein rank
+# Generated: 2026-12-11
+# Score: ConGLUDe cosine similarity between the saccharin ligand embedding and each protein embedding.
+# IMPORTANT: cosine is an embedding similarity, not a binding affinity, IC50, or probability.
+# P_rank: protein rank by saccharin cosine across 27,402 Arabidopsis proteins (1 = highest).
+# L_rank: saccharin rank among 2,942,718 screening-library ligands for that protein (1 = highest).
+# Protein_structure_AlphaFold: AlphaFold DB model used in the screen.
+#
+P_rank	L_rank	UniProt	Gene_names	Protein_name	Protein_structure_AlphaFold	Saccharin_cosine
+1	106	Q9M336	UPP PYRR At3g53900 F5K20.200	Uracil phosphoribosyltransferase, chloroplastic (UPRTase) (EC 2.4.2.9) (UMP pyrophosphorylase)	AF-Q9M336-F1-model_v6.pdb	0.820937
+2	16	Q8VXV0	At3g52570	AT3g52570/F22O6_50	AF-Q8VXV0-F1-model_v6.pdb	0.808405
+3	20	Q9FJJ3	SRO5 At5g62520 K19B1.13	Probable inactive poly [ADP-ribose] polymerase SRO5 (Protein SIMILAR TO RCD ONE 5)	AF-Q9FJJ3-F1-model_v6.pdb	0.797632
+4	22	Q42529	TSA1 TRP3 TSA2 At3g54640 T14E10.210	Tryptophan synthase alpha chain, chloroplastic (EC 4.2.1.20) (Indole-3-glycerol-phosphate lyase, chloroplastic) (EC 4.1.2.8) (Protein TRYPTOPHAN-REQUIRING 3)	AF-Q42529-F1-model_v6.pdb	0.797245
+5	170	Q9FXE3	SUFE2 At1g67810 F12A21.6	SufE-like protein 2, chloroplastic (Protein SULFUR E 2)	AF-Q9FXE3-F1-model_v6.pdb	0.791314
+6	51	Q0WM29	ALDH6B2 At2g14170 F15N24.6 T22C12.10	Methylmalonate-semialdehyde dehydrogenase [acylating], mitochondrial (MM-ALDH) (MMSDH) (Malonate-semialdehyde dehydrogenase [acylating]) (EC 1.2.1.27) (Aldehyde dehydrogenase family 6 member B2)	AF-Q0WM29-F1-model_v6.pdb	0.791166
+7	400	Q9FMM0	UBC18 At5g42990 MBD2.19	Probable ubiquitin-conjugating enzyme E2 18 (EC 2.3.2.23) (E2 ubiquitin-conjugating enzyme 18) (Ubiquitin carrier protein 18)	AF-Q9FMM0-F1-model_v6.pdb	0.790648
+8	143	Q8GS41	At5g48655 At5g48655/K15N18.13	Putative RING zinc finger (Uncharacterized protein At5g48655)	AF-Q8GS41-F1-model_v6.pdb	0.786598
+9	746	P42743	UBC15 UBC2-1 At1g45050 F27F5.13	Ubiquitin-conjugating enzyme 15 (EC 2.3.2.23) (E2 ubiquitin-conjugating enzyme 15) (PM42) (Ubiquitin carrier protein) (Ubiquitin-conjugating enzyme E2-18 kDa 15) (Ubiquitin-protein ligase)	AF-P42743-F1-model_v6.pdb	0.781534
+10	77	Q9LT29	MMB12.25 At3g19790	Uncharacterized protein	AF-Q9LT29-F1-model_v6.pdb	0.781393
+11	51	Q84MD8	FHY FMN At4g21470 F18E5.90	Bifunctional riboflavin kinase/FMN phosphatase [Includes: FMN phosphatase (EC 3.1.3.102) (FMN phosphohydrolase); Riboflavin kinase (EC 2.7.1.26) (Flavokinase)]	AF-Q84MD8-F1-model_v6.pdb	0.779907
+12	214	Q9LJD7	COP10 At3g13550 MRP15.21	Constitutive photomorphogenesis protein 10	AF-Q9LJD7-F1-model_v6.pdb	0.778825
+13	717	Q9FWT2	UBC16 At1g75440 F1B16.3	Probable ubiquitin-conjugating enzyme E2 16 (EC 2.3.2.23) (E2 ubiquitin-conjugating enzyme 16) (Ubiquitin carrier protein 16)	AF-Q9FWT2-F1-model_v6.pdb	0.771213
+14	79	Q93ZV1	NA	5'-deoxynucleotidase (EC 3.1.3.89)	AF-Q93ZV1-F1-model_v6.pdb	0.770823
+15	80	Q949X7	LYSA1 At3g14390 MLN21.17	Diaminopimelate decarboxylase 1, chloroplastic (DAP decarboxylase 1) (DAPDC 1) (EC 4.1.1.20)	AF-Q949X7-F1-model_v6.pdb	0.770255
+16	14	Q9M0A5	GGP3 At4g30550	Gamma-glutamyl peptidase 3 (EC 3.4.19.16)	AF-Q9M0A5-F1-model_v6.pdb	0.767529
+17	163	Q9SAU2	RPE EMB2728 At5g61410 MFB13.19	Ribulose-5-phosphate-3-epimerase, chloroplastic (R5P3E) (EC 5.1.3.1) (Pentose-5-phosphate 3-epimerase) (Protein EMBRYO DEFECTIVE 2728)	AF-Q9SAU2-F1-model_v6.pdb	0.763966
+18	756	Q8LGF7	PEX4 APEM7 UBC21 At5g25760 F18A17.10	Ubiquitin-conjugating enzyme E2 PEX4 (EC 2.3.2.23) (Aberrant peroxisome morphology 7) (E2 ubiquitin-conjugating enzyme 21) (Protein PEROXIN-4) (AtPEX4) (Ubiquitin carrier protein 21)	AF-Q8LGF7-F1-model_v6.pdb	0.762505
+19	252	Q94A97	UBC35 UBC13A UBG13A At1g78870 F9K20.8	Ubiquitin-conjugating enzyme E2 35 (EC 2.3.2.23) (E2 ubiquitin-conjugating enzyme 35) (Ubiquitin carrier protein 35)	AF-Q94A97-F1-model_v6.pdb	0.762357
+20	23	Q1WIQ6	ALDH11A3 GAPN At2g24270 F27D4.18	NADP-dependent glyceraldehyde-3-phosphate dehydrogenase (EC 1.2.1.9) (Aldehyde dehydrogenase family 11 member A3) (Glyceraldehyde-3-phosphate dehydrogenase [NADP(+)]) (Non-phosphorylating glyceraldehyde 3-phosphate dehydrogenase) (Triosephosphate dehydrogenase)	AF-Q1WIQ6-F1-model_v6.pdb	0.759806
+
+# Sources:
+# Protein ranks/L-ranks: data/screening_library/results/arabidopsis-thaliana/saccharin_top50_with_library_ranks.csv
+# Protein names/genes: data/screening_library/results/arabidopsis-thaliana/saccharin_top50.csv
+# Structures: data/alphafold_proteins/Arabidopsis_thaliana/
