@@ -233,3 +233,6 @@ data/coli screening library cosine similarities/
 
 # Locally cloned public repositories
 publicly available repositories/
+
+# BioLiP downloaded data
+data/biolip/
