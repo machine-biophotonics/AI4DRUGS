@@ -1,0 +1,81 @@
+ConGLUDe training data: missing structure files
+================================================
+
+Generated: 2026-12-13
+Source: helper_scripts/download_conglude_training.py
+Failure table: conglude/data/conglude_training_structure_failures.tsv
+
+These are coordinate structure files referenced by the ConGLUDe
+LB_train_val ID list. They are not ligand SMILES files, annotations,
+or processed graph files.
+
+Summary
+-------
+Requested unique structures: 25,559
+Downloaded structures:       25,524
+Missing structures:              35
+
+Missing by source:
+- PDB entries:        17
+- AlphaFold models:   18
+
+All 23,553 SB_train_val structures are present. The missing files belong
+to the LB_train_val raw-structure list. The LB_train_val archive already
+contains its processed protein graphs and ligand features, so these raw
+structure gaps do not block LB training. SB_train_val still needs to be
+processed separately with process_data.py.
+
+PDB entries missing (17)
+------------------------
+The legacy PDB and first biological-assembly PDB downloads returned 404.
+mmCIF coordinates exist for these entries, but conversion to legacy PDB
+failed because the structure does not fit PDB-format limits.
+
+protein_id  reason
+6T9D        chain ID "AAA" exceeds the one-character PDB limit
+6WFJ        chain ID "AcA" exceeds the one-character PDB limit
+6T29        chain ID "AAA" exceeds the one-character PDB limit
+6TN1        chain ID "AAA" exceeds the one-character PDB limit
+7MQ8        chain ID "L0" exceeds the one-character PDB limit
+7YIW        chain ID "BA" exceeds the one-character PDB limit
+8H6L        chain ID "5A" exceeds the one-character PDB limit
+9ESA        chain ID "AAA" exceeds the one-character PDB limit
+9FJT        chain ID "AAA" exceeds the one-character PDB limit
+8PPL        chain ID "I3" exceeds the one-character PDB limit
+8G60        chain ID "S2" exceeds the one-character PDB limit
+8P2K        chain ID "B5" exceeds the one-character PDB limit
+7EGB        atom serial number exceeds the PDB limit of 99,999
+7PLO        atom serial number exceeds the PDB limit of 99,999
+7U9X        atom serial number exceeds the PDB limit of 99,999
+8PJ5        atom serial number exceeds the PDB limit of 99,999
+9NDP        atom serial number exceeds the PDB limit of 99,999
+
+AlphaFold models missing (18)
+-----------------------------
+protein_id       reason
+AF-A0A024AXB9    no model at AlphaFold v4, v6, or API (HTTP 404)
+AF-A3EZJ3        no model at AlphaFold v4, v6, or API (HTTP 404)
+AF-B1LRJ1        no model at AlphaFold v4, v6, or API (HTTP 404)
+AF-B4URE7        no model at AlphaFold v4, v6, or API (HTTP 404)
+AF-B4URF0        no model at AlphaFold v4, v6, or API (HTTP 404)
+AF-D0E0C1        no model at AlphaFold v4, v6, or API (HTTP 404)
+AF-I3LTK9        no model at AlphaFold v4, v6, or API (HTTP 404)
+AF-O40947        no model at AlphaFold v4, v6, or API (HTTP 404)
+AF-P08485        no model at AlphaFold v4, v6, or API (HTTP 404)
+AF-P0DOF8        no model at AlphaFold v4, v6, or API (HTTP 404)
+AF-Q03732        no model at AlphaFold v4, v6, or API (HTTP 404)
+AF-Q5L478        no model at AlphaFold v4, v6, or API (HTTP 404)
+AF-Q76129        no model at AlphaFold v4, v6, or API (HTTP 404)
+AF-Q7ZJM1        no model at AlphaFold v4, v6, or API (HTTP 404)
+AF-Q9QNF7        no model at AlphaFold v4, v6, or API (HTTP 404)
+AF-Q9YQ12        no model at AlphaFold v4, v6, or API (HTTP 404)
+AF-Q09GQ4        AlphaFold rate limit (HTTP 429); retry may recover
+AF-Q8JXU8        AlphaFold rate limit (HTTP 429); retry may recover
+
+Retry command
+-------------
+python helper_scripts/download_conglude_training.py --retry-failed \
+    --workers 4 --retries 4
+
+The retry command skips existing files and retries only failed or missing
+structures.
