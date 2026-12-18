@@ -1,0 +1,40 @@
+{
+  "created_at": "2026-12-17T13:55:50+0100",
+  "chembl": {
+    "chembl_targets": 234,
+    "chembl_assays": 2325,
+    "chembl_activities_fetched": 3837,
+    "chembl_activity_rows_selected": 3837,
+    "chembl_protein_training_excluded": 55,
+    "chembl_protein_matrix_missing": 22,
+    "chembl_ligand_training_excluded": 416,
+    "chembl_ligand_invalid_or_duplicate": 0,
+    "chembl_pairs_after_training_filter": 275,
+    "chembl_release": "ChEMBL_37",
+    "chembl_release_date": "2026-05-01",
+    "min_pchembl": 5.0,
+    "min_confidence": 8
+  },
+  "embedding": {
+    "cleaned_library_columns": 2273532,
+    "chembl_pair_library_matches": 0,
+    "chembl_unique_ligands_to_embed": 248,
+    "chembl_unique_ligands_embedded": 248
+  },
+  "matrix_proteins": 4370,
+  "cleaned_library_ligands": 2273532,
+  "existing_biolip_proteins": 191,
+  "existing_biolip_pairs": 358,
+  "chembl_evaluable_proteins": 18,
+  "chembl_evaluable_pairs": 275,
+  "group_in_library_active_pairs": {
+    "existing_heldout_biolip": 4,
+    "expanded_union": 4,
+    "chembl_only": 0
+  },
+  "group_inserted_active_pairs": {
+    "existing_heldout_biolip": 354,
+    "expanded_union": 627,
+    "chembl_only": 275
+  }
+}

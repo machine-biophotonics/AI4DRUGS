@@ -1,0 +1,7 @@
+file	class	label	smiles	cleaned_library_index	dacB_cosine
+ligand_01_interacting_35P.png	interacting_known_BioLiP_ligand	35P	CC1(C)S[C@H]([C@@H](C=O)NC(=O)COc2ccccc2)N[C@H]1C(=O)O		0.84603202
+ligand_02_noninteracting.png	noninteracting_low_cosine_library_compound	noninteracting_1	O=C(Nc1ncc(Cc2ccc(F)cc2)s1)c1ccccc1Br	126	-0.65966796875
+ligand_03_noninteracting.png	noninteracting_low_cosine_library_compound	noninteracting_2	COc1cc(OC)nc(N2CCN(c3ccc(C(F)(F)F)cn3)CC2)n1	6528	-0.65625
+ligand_04_noninteracting.png	noninteracting_low_cosine_library_compound	noninteracting_3	Cc1ccc(C)c(-n2ncc3c(N4CCC(C(N)=O)CC4)ncnc32)c1	13977	-0.6533203125
+ligand_05_noninteracting.png	noninteracting_low_cosine_library_compound	noninteracting_4	O=C(Nc1ccccc1F)N1CC(Oc2nc3c(Cl)cccc3s2)C1	17339	-0.65673828125
+ligand_06_noninteracting.png	noninteracting_low_cosine_library_compound	noninteracting_5	CCc1ccc(Oc2cc(N3CCC(C(=O)NCCc4ccccn4)CC3)ncn2)cc1	24156	-0.646484375

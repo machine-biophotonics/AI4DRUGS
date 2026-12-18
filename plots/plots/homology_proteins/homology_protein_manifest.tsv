@@ -1,0 +1,5 @@
+file	role	protein_id	structure_id	description	qtm	ttm	alntmscore	sequence_identity	aligned_residues	query_coverage	target_coverage	hit_rank	total_hits
+01_ecoli_query_DacB_AF-P24228.png	query	AF-P24228	AF-P24228	E. coli DacB query									
+02_best_match_3ZVW_qTM0.863.png	best	AF-P24228	3ZVW	Penicillin-binding protein	0.862800	0.861100	0.875200	0.239000	476	0.987000	0.985000	1	100
+03_mid_match_4S2I_qTM0.456.png	mid	AF-P24228	4S2I	CTX-M-15 β-lactamase	0.456400	0.780300	0.783100	0.086000	476	0.983000	1.000000	50	100
+04_least_match_6GE7_qTM0.122.png	least	AF-P24228	6GE7	Fatty-acid-binding protein	0.121900	0.292400	0.372700	0.004000	485	0.946000	0.722000	100	100

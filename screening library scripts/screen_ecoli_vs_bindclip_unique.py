@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
-"""Screen every E. coli protein against the unique BindCLIP ligand vectors.
+"""Screen protein embeddings against the unique BindCLIP ligand vectors.
 
-Computes cosine similarities between E. coli protein embeddings and the
-deduplicated 256-d ligand vectors, saves the full float16 matrix, and writes
-the top ligand hits per protein.
+Computes cosine similarities between protein embeddings and deduplicated
+256-d ligand vectors and saves the full float16 matrix. Optionally writes the
+top ligand hits per protein.
 
 Outputs:
-    ecoli_protein_ligand_similarities_float16.npy
+    <prefix>_protein_ligand_similarities_float16.npy
     protein_names.txt
-    top_hits.tsv
+    ligand_smiles.txt
+    top_hits.tsv                  (only when top-k is enabled)
     metadata.json
 
 Usage:
     python "screening library scripts/screen_ecoli_vs_bindclip_unique.py"
+    python "screening library scripts/screen_ecoli_vs_bindclip_unique.py" \
+        --dataset-name biolip --output-prefix biolip \
+        --protein-embeddings ... --protein-names ... \
+        --output-dir ... --no-top-k
 """
 
 from __future__ import annotations
@@ -44,32 +49,42 @@ def normalize_rows(array: np.ndarray) -> np.ndarray:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Screen E. coli proteins against unique BindCLIP ligand vectors.",
+        description="Screen protein embeddings against unique BindCLIP ligand vectors.",
     )
     parser.add_argument("--protein-embeddings", type=Path, default=DEFAULT_PROTEIN_EMBEDDINGS)
     parser.add_argument("--protein-names", type=Path, default=DEFAULT_PROTEIN_NAMES)
     parser.add_argument("--ligand-vectors", type=Path, default=DEFAULT_LIGAND_VECTORS)
     parser.add_argument("--ligand-smiles", type=Path, default=DEFAULT_LIGAND_SMILES)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
+    parser.add_argument("--dataset-name", default="ecoli")
+    parser.add_argument("--output-prefix", default=None)
     parser.add_argument("--top-k", type=int, default=100)
+    parser.add_argument("--no-top-k", action="store_true")
     parser.add_argument("--block-size", type=int, default=256)
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
+    if args.no_top_k:
+        args.top_k = None
 
     protein_path = args.protein_embeddings.expanduser().resolve()
     protein_names_path = args.protein_names.expanduser().resolve()
     ligand_path = args.ligand_vectors.expanduser().resolve()
     ligand_smiles_path = args.ligand_smiles.expanduser().resolve()
     output_dir = args.output_dir.expanduser().resolve()
+    output_prefix = args.output_prefix or args.dataset_name
 
-    output_matrix = output_dir / "ecoli_protein_ligand_similarities_float16.npy"
+    output_matrix = output_dir / f"{output_prefix}_protein_ligand_similarities_float16.npy"
     output_names = output_dir / "protein_names.txt"
-    output_hits = output_dir / "top_hits.tsv"
+    output_ligand_smiles = output_dir / "ligand_smiles.txt"
+    output_hits = output_dir / "top_hits.tsv" if args.top_k is not None else None
     output_metadata = output_dir / "metadata.json"
 
     if not args.overwrite:
-        existing = [path for path in (output_matrix, output_hits, output_metadata) if path.exists()]
+        existing = [output_matrix, output_metadata]
+        if output_hits is not None:
+            existing.append(output_hits)
+        existing = [path for path in existing if path.exists()]
         if existing:
             raise SystemExit(
                 "Output exists. Use --overwrite to replace:\n" + "\n".join(str(path) for path in existing)
@@ -94,7 +109,7 @@ def main() -> int:
     if len(smiles) != ligands.shape[0]:
         raise SystemExit(f"Ligand vectors {ligands.shape[0]} != SMILES {len(smiles)}")
 
-    if args.top_k < 1 or args.top_k > ligands.shape[0]:
+    if args.top_k is not None and (args.top_k < 1 or args.top_k > ligands.shape[0]):
         raise SystemExit("--top-k must be between 1 and the number of ligands")
 
     if args.device.startswith("cuda") and not torch.cuda.is_available():
@@ -116,8 +131,11 @@ def main() -> int:
         shape=(total_proteins, total_ligands),
     )
 
-    top_indices = np.empty((total_proteins, args.top_k), dtype=np.int32)
-    top_scores = np.empty((total_proteins, args.top_k), dtype=np.float32)
+    top_indices = None
+    top_scores = None
+    if args.top_k is not None:
+        top_indices = np.empty((total_proteins, args.top_k), dtype=np.int32)
+        top_scores = np.empty((total_proteins, args.top_k), dtype=np.float32)
 
     print(f"Proteins: {total_proteins:,}")
     print(f"Unique ligands: {total_ligands:,}")
@@ -127,10 +145,11 @@ def main() -> int:
         for start in range(0, total_proteins, args.block_size):
             stop = min(start + args.block_size, total_proteins)
             similarities = protein_tensor[start:stop] @ ligand_tensor.T
-            scores, indices = torch.topk(similarities, k=args.top_k, dim=1)
             matrix[start:stop] = similarities.to(torch.float16).cpu().numpy()
-            top_scores[start:stop] = scores.cpu().numpy()
-            top_indices[start:stop] = indices.cpu().numpy()
+            if args.top_k is not None:
+                scores, indices = torch.topk(similarities, k=args.top_k, dim=1)
+                top_scores[start:stop] = scores.cpu().numpy()
+                top_indices[start:stop] = indices.cpu().numpy()
             matrix.flush()
             print(
                 f"processed proteins {stop:,}/{total_proteins:,} "
@@ -140,25 +159,29 @@ def main() -> int:
 
     del matrix
     output_names.write_text("\n".join(names) + "\n", encoding="utf-8")
+    output_ligand_smiles.write_text("\n".join(smiles) + "\n", encoding="utf-8")
 
-    with output_hits.open("w", encoding="utf-8", newline="") as handle:
-        writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
-        writer.writerow(["protein_index", "protein_id", "ligand_index", "cosine", "smiles"])
-        for protein_index in range(total_proteins):
-            for rank in range(args.top_k):
-                ligand_index = int(top_indices[protein_index, rank])
-                writer.writerow(
-                    [
-                        protein_index,
-                        names[protein_index],
-                        ligand_index,
-                        f"{top_scores[protein_index, rank]:.8f}",
-                        smiles[ligand_index],
-                    ]
-                )
+    if output_hits is not None:
+        with output_hits.open("w", encoding="utf-8", newline="") as handle:
+            writer = csv.writer(handle, delimiter="\t", lineterminator="\n")
+            writer.writerow(["protein_index", "protein_id", "ligand_index", "cosine", "smiles"])
+            for protein_index in range(total_proteins):
+                for rank in range(args.top_k):
+                    ligand_index = int(top_indices[protein_index, rank])
+                    writer.writerow(
+                        [
+                            protein_index,
+                            names[protein_index],
+                            ligand_index,
+                            f"{top_scores[protein_index, rank]:.8f}",
+                            smiles[ligand_index],
+                        ]
+                    )
 
     metadata = {
         "created_at": datetime.now().isoformat(timespec="seconds"),
+        "dataset_name": args.dataset_name,
+        "output_prefix": output_prefix,
         "protein_embeddings": str(protein_path),
         "protein_names": str(protein_names_path),
         "ligand_vectors": str(ligand_path),
@@ -167,6 +190,7 @@ def main() -> int:
         "ligand_count": total_ligands,
         "embedding_dim": 256,
         "matrix_dtype": "float16",
+        "matrix_file": str(output_matrix),
         "matrix_shape": [total_proteins, total_ligands],
         "top_k": args.top_k,
         "device": args.device,
